@@ -5,20 +5,19 @@ const crypto = require('crypto');
 // receives a signed token ("<expiresAt>.<signature>") that it sends back in the
 // Authorization header. Changing ADMIN_PASSWORD or SESSION_SECRET logs everyone out.
 
+// There is deliberately no default password, in any environment: without
+// ADMIN_PASSWORD nobody can log in, and the server refuses to start.
+
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
-const DEV_DEFAULT_PASSWORD = 'admin';
 
 function getAdminPassword() {
-  if (process.env.ADMIN_PASSWORD) return process.env.ADMIN_PASSWORD;
-  if (process.env.NODE_ENV !== 'production') return DEV_DEFAULT_PASSWORD;
-  return null; // production without a password: nobody can log in
+  return process.env.ADMIN_PASSWORD || null;
 }
 
 function getSecret() {
-  const password = getAdminPassword() || '';
-  return process.env.SESSION_SECRET
-    ? `${process.env.SESSION_SECRET}:${password}`
-    : `qr-manager:${password}`;
+  // Tokens are signed with SESSION_SECRET plus the password, so changing either one
+  // invalidates every existing token.
+  return `${process.env.SESSION_SECRET || ''}:${getAdminPassword() || ''}`;
 }
 
 function sign(value) {
@@ -65,5 +64,4 @@ module.exports = {
   verifyToken,
   requireAuth,
   getAdminPassword,
-  DEV_DEFAULT_PASSWORD,
 };

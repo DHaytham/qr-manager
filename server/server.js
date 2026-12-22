@@ -4,7 +4,7 @@ require('dotenv').config({ path: path.join(__dirname, '../.env') });
 const express = require('express');
 const helmet = require('helmet');
 const { connectDB } = require('./config/db');
-const { getAdminPassword, DEV_DEFAULT_PASSWORD } = require('./utils/auth');
+const { getAdminPassword } = require('./utils/auth');
 const apiRoutes = require('./routes/api');
 const redirectRoutes = require('./routes/redirect');
 
@@ -45,9 +45,14 @@ const PORT = process.env.PORT || 5000;
 
 async function start() {
   if (!getAdminPassword()) {
-    console.warn('WARNING: ADMIN_PASSWORD is not set, so nobody can log in to the dashboard.');
-  } else if (!process.env.ADMIN_PASSWORD) {
-    console.warn(`Using the development password "${DEV_DEFAULT_PASSWORD}". Set ADMIN_PASSWORD in .env.`);
+    console.error('ADMIN_PASSWORD is not set. Add it to .env (locally) or to the host\'s environment variables.');
+    process.exit(1);
+  }
+  if (getAdminPassword().length < 12) {
+    console.warn('WARNING: ADMIN_PASSWORD is shorter than 12 characters. Use a longer one.');
+  }
+  if (!process.env.SESSION_SECRET) {
+    console.warn('WARNING: SESSION_SECRET is not set. Set it to a long random string.');
   }
 
   try {
